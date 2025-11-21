@@ -1,0 +1,23 @@
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+jupyter
+notebook
+joblib
+flask
+flask-cors
+
+# Library	Purpose
+# pandas	data analysis & manipulation
+# numpy	numerical & matrix operations
+# scikit-learn	machine learning algorithms
+# matplotlib	basic plotting
+# seaborn	advanced/easy statistical plotting
+# jupyter	interactive coding environment
+# notebook	document to run Python code in cells
+# joblib	saving/loading ML models
+# flask	web framework for API
+# flask-cors	enable CORS for React frontend
+
