@@ -121,6 +121,105 @@ def predict():
             'message': 'Prediction failed'
         }), 500
 
+@app.route('/api/water-quality', methods=['POST'])
+def predict_water_quality():
+    try:
+        # Load water quality model
+        water_model = joblib.load('models/water_quality_model.pkl')
+        le_state_water = joblib.load('models/label_encoder_state_water.pkl')
+        le_year_water = joblib.load('models/label_encoder_year_water.pkl')
+        risk_mapping = joblib.load('models/risk_mapping_water.pkl')
+        
+        # Get data from request
+        data = request.json
+        
+        # Extract water quality parameters
+        temperature = float(data.get('temperature', 25.0))
+        ph = float(data.get('ph'))
+        conductivity = float(data.get('conductivity', 0))
+        dissolved_oxygen = float(data.get('dissolved_oxygen', 0))
+        bod = float(data.get('bod', 0))
+        nitrate = float(data.get('nitrate', 0))
+        tds = float(data.get('tds', 0))
+        fecal_coliform = float(data.get('fecal_coliform', 0))
+        total_coliform = float(data.get('total_coliform', 0))
+        hardness = float(data.get('hardness', 0))
+        chloramines = float(data.get('chloramines', 0))
+        sulfate = float(data.get('sulfate', 0))
+        organic_carbon = float(data.get('organic_carbon', 0))
+        trihalomethanes = float(data.get('trihalomethanes', 0))
+        turbidity = float(data.get('turbidity', 0))
+        state = data.get('state', 'Unknown')
+        year = data.get('year', '2023')
+        
+        # Encode categorical variables
+        try:
+            state_encoded = le_state_water.transform([state])[0]
+        except:
+            state_encoded = 0
+            
+        try:
+            year_encoded = le_year_water.transform([year])[0]
+        except:
+            year_encoded = 0
+        
+        # Create feature array
+        features = np.array([[
+            temperature, ph, conductivity, dissolved_oxygen, bod,
+            nitrate, tds, fecal_coliform, total_coliform,
+            hardness, chloramines, sulfate, organic_carbon,
+            trihalomethanes, turbidity, state_encoded, year_encoded
+        ]])
+        
+        # Make prediction
+        prediction = water_model.predict(features)[0]
+        
+        # Get prediction probability
+        try:
+            probabilities = water_model.predict_proba(features)[0]
+            confidence = float(max(probabilities))
+        except:
+            confidence = 0.90
+        
+        # Reverse mapping to get risk category
+        reverse_risk_mapping = {v: k for k, v in risk_mapping.items()}
+        risk_category = reverse_risk_mapping.get(int(prediction), 'Unknown')
+        
+        # Prepare response
+        response = {
+            'risk_level': int(prediction),
+            'risk_category': risk_category,
+            'confidence': confidence,
+            'parameters': {
+                'temperature': temperature,
+                'ph': ph,
+                'conductivity': conductivity,
+                'dissolved_oxygen': dissolved_oxygen,
+                'bod': bod,
+                'nitrate': nitrate,
+                'tds': tds,
+                'fecal_coliform': fecal_coliform,
+                'total_coliform': total_coliform,
+                'hardness': hardness,
+                'chloramines': chloramines,
+                'sulfate': sulfate,
+                'organic_carbon': organic_carbon,
+                'trihalomethanes': trihalomethanes,
+                'turbidity': turbidity
+            },
+            'state': state,
+            'year': year,
+            'message': 'Water quality prediction successful'
+        }
+        
+        return jsonify(response), 200
+        
+    except Exception as e:
+        return jsonify({
+            'error': str(e),
+            'message': 'Water quality prediction failed'
+        }), 500
+
 @app.route('/api/health', methods=['GET'])
 def health():
     return jsonify({
@@ -132,5 +231,6 @@ def health():
 if __name__ == '__main__':
     print("🚀 Starting Flask API server...")
     print("📡 API will be available at: http://localhost:5000")
-    print("🔗 React app should connect to: http://localhost:5000/api/predict")
+    print("🔗 Air Quality: http://localhost:5000/api/predict")
+    print("🔗 Water Quality: http://localhost:5000/api/water-quality")
     app.run(debug=True, host='0.0.0.0', port=5000)
